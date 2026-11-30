@@ -113,7 +113,7 @@
   <section class="cover" id="portada">
     <div>
       <h2>Universidad Da Vinci de Guatemala</h2>
-      <p>[FACULTAD O ESCUELA]</p>
+      <p>Facultad de Ingeniería</p>
     </div>
     <div class="middle">
       <h1>Implementación de reconocimiento facial<br>en una aplicación móvil híbrida</h1>
@@ -125,8 +125,8 @@
       <p><strong>Docente:</strong> Ingeniero Rigoberto González</p>
       <p><strong>Estudiante:</strong> José Armando Orantes Bolaños</p>
       <p><strong>Carné:</strong> 202407391</p>
-      <p><strong>Fecha:</strong> [Fecha de entrega]</p>
-      <p>[Ciudad, país]</p>
+      <p><strong>Fecha:</strong> 30 de noviembre de 2026</p>
+      <p>Guatemala, Guatemala</p>
     </div>
   </section>
 
@@ -138,12 +138,11 @@
     plugin nativo propio para abrir AWS Amplify Face Liveness.
   </p>
   <p class="callout">
-    <strong>Alcance y estado:</strong> el repositorio contiene el código del
-    cliente y las URLs de los servicios usados. Esta guía describe cómo
-    comprobar la configuración de AWS; no afirma que se hayan creado o
-    modificado recursos en una cuenta AWS. Antes de entregar, complete los datos
-    de la carátula, verifique las Lambdas y pruebe el flujo con una cuenta y un
-    dispositivo autorizados.
+    <strong>Alcance y estado:</strong> el repositorio contiene el cliente, el
+    código de las tres Lambdas en <code>Lambdas/</code> y el backend de perfiles
+    en <code>backend/</code>. Las capturas y pruebas del proyecto se presentan en
+    <code>documentacion_final.md</code>. Para ejecutar el flujo completo se
+    requieren los recursos AWS y un dispositivo Android autorizados.
   </p>
 
   <h2 id="objetivo">1. Objetivo y conceptos básicos</h2>
@@ -368,8 +367,13 @@ CONTINUACIÓN EN WEB
 
   <h2 id="aws">3. Servicios AWS utilizados</h2>
   <p>
-    El código referencia tres Lambda Function URLs existentes. Se reutilizan;
-    no se crean Lambdas nuevas como parte del código Ionic.
+    El código Ionic consume tres Lambda Function URLs. El código local de cada
+    función se encuentra en <code>Lambdas/getSessionId</code>,
+    <code>Lambdas/getSessionResults</code> y <code>Lambdas/compareFaces</code>;
+    estas funciones se despliegan por separado de la aplicación Ionic.
+    Las URLs de Lambda y el Identity Pool están en <code>us-east-2</code>;
+    las tres funciones utilizan Rekognition en <code>us-east-1</code>, igual que
+    la región enviada al detector por el servicio TypeScript.
   </p>
   <table>
     <thead><tr><th>Servicio</th><th>Método y entrada</th><th>Respuesta esperada</th></tr></thead>
@@ -377,7 +381,7 @@ CONTINUACIÓN EN WEB
       <tr>
         <td>Lambda 1: obtener sesión</td>
         <td><code>GET</code>, sin body</td>
-        <td><code>{"sessionId":"..."}</code>; el servicio también contempla una cadena JSON como valor</td>
+        <td>Una cadena JSON con el identificador de sesión; el cliente también acepta un objeto con <code>sessionId</code></td>
       </tr>
       <tr>
         <td>Lambda 2: resultado de Face Liveness</td>
@@ -398,6 +402,14 @@ CONTINUACIÓN EN WEB
   </table>
 
   <h3>3.1 Verificar recursos y permisos en AWS</h3>
+  <p>
+    Las capturas del proyecto muestran el Identity Pool con acceso de invitado
+    activo y el rol <code>dasarrollo_movil_unauth</code>. La lista de políticas
+    del rol incluye <code>StartFaceLiveness</code>; su contenido debe revisarse
+    por separado para confirmar las acciones autorizadas. Amplify se configura
+    mediante bibliotecas y archivos locales de Android, sin que este código
+    requiera por sí mismo una aplicación de hosting en AWS Amplify.
+  </p>
   <ol>
     <li>Inicie sesión en AWS Console.</li>
     <li>Abra Lambda y localice las funciones correspondientes a los tres endpoints. Confirme que las URLs de Function URL coincidan exactamente con las de la sección 4.</li>
@@ -427,8 +439,10 @@ CONTINUACIÓN EN WEB
   -H 'Content-Type: application/json' \
   -d '{"sessionId":"[SESSION_ID_REAL]"}'</pre>
   <p>
-    Compruebe que la respuesta tenga <code>referenceImageBase64</code> con una
-    imagen. Una sesión no completada puede no tener imagen todavía.
+    Compruebe el estado de la sesión y que <code>referenceImageBase64</code>
+    contenga una imagen real. El código de la Lambda devuelve un mensaje de texto
+    en ese campo si no encuentra la imagen; una sesión en estado
+    <code>CREATED</code> todavía no ha completado la prueba.
   </p>
   <p><strong>Lambda 3 — comparar imágenes:</strong></p>
   <pre>curl -i -X POST \
@@ -472,13 +486,13 @@ https://202407391.aplicacionesweb2026.com/api/users/1/profile</pre>
     respuesta son ejemplos de forma; los valores dependen de cada ejecución.
   </p>
   <pre>// Lambda 1: GET
-{"sessionId":"identificador-de-sesion"}
+"identificador-de-sesion"
 
 // Lambda 2: POST
 {"sessionId":"identificador-de-sesion"}
 
 // Lambda 2: respuesta
-{"status":"COMPLETED","confidence":99.0,"referenceImageBase64":"..."}
+{"status":"SUCCEEDED","confidence":99.0,"referenceImageBase64":"..."}
 
 // Lambda 3: POST
 {"sourceImageBase64":"...","targetImageBase64":"..."}
@@ -839,10 +853,10 @@ npx cap sync android
 cd android
 ./gradlew assembleDebug</pre>
   <p>
-    El APK de depuración se genera en
-    <code>android/app/build/outputs/apk/debug/app-debug.apk</code>. Para la
-    entrega, use el nombre requerido por el curso, por ejemplo
-    <code>[nombre]_V1.apk</code>. Si se solicita una versión de publicación,
+    El proyecto configura el nombre de salida como
+    <code>joseorantes_v1.apk</code>; el APK de depuración se genera en la
+    carpeta <code>android/app/build/outputs/apk/debug/</code>. Existe además
+    una copia en <code>apk/joseorantes_v1.apk</code>. Si se solicita una versión de publicación,
     genere un APK/AAB firmado desde Android Studio y resguarde la clave de firma;
     no la agregue al repositorio.
   </p>
@@ -864,7 +878,7 @@ cd android
 
   <h2 id="lista-final">11. Lista de comprobación final</h2>
   <ul>
-    <li>[ ] Completar los campos de la carátula.</li>
+    <li>[ ] Verificar los datos de la carátula.</li>
     <li>[ ] Confirmar en AWS que las tres Lambda Function URLs están activas.</li>
     <li>[ ] Incluir las tres URLs y probar cada request con datos válidos.</li>
     <li>[ ] Confirmar Identity Pool, rol invitado, archivo de Amplify y permiso de cámara.</li>
